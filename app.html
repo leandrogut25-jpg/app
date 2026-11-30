@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Rutina">
+    <title>Mi Rutina y Metas</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js para alerta sonora al finalizar temporizador sin archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        appbg: '#0b0f19',
+                        cardbg: '#151c2c',
+                        accent: '#6366f1',
+                        accentHover: '#4f46e5'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ajustes nativos para sensación de app móvil */
+        body {
+            background-color: #05080f;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, textarea {
+            user-select: text;
+        }
+        /* Ocultar scrollbar manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.25); }
+            50% { box-shadow: 0 0 35px rgba(99, 102, 241, 0.55); }
+        }
+        .timer-active-ring {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex justify-center min-h-screen">
+
+    <!-- Contenedor Principal tipo Pantalla Móvil (Mobile-First) -->
+    <div class="w-full max-w-md bg-appbg min-h-screen flex flex-col relative shadow-2xl border-x border-slate-800/60 overflow-hidden">
+        
+        <!-- Encabezado Superior (App Bar) -->
+        <header class="px-5 pt-6 pb-4 bg-appbg/90 backdrop-blur-md sticky top-0 z-20 border-b border-slate-800/70 flex items-center justify-between">
+            <div>
+                <p id="current-date" class="text-xs font-medium text-indigo-400 uppercase tracking-wider">Hoy</p>
+                <h1 class="text-xl font-extrabold tracking-tight text-white">Mi Rutina y Metas</h1>
+            </div>
+            
+            <!-- Botón de Instalación / Ayuda -->
+            <button onclick="openInstallModal()" class="flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 active:scale-95 transition-all text-xs font-semibold text-indigo-300 px-3 py-2.5 rounded-2xl border border-indigo-500/30 shadow-sm">
+                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Instalar App</span>
+            </button>
+        </header>
+
+        <!-- Área de Contenido Dinámico (Scrollable) -->
+        <main class="flex-1 overflow-y-auto no-scrollbar px-5 pt-5 pb-28">
+            
+            <!-- ================= PESTAÑA 1: TAREAS ================= -->
+            <section id="tab-tareas" class="space-y-5">
+                <!-- Tarjeta de Progreso Diario -->
+                <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-3xl p-5 shadow-lg shadow-indigo-950/50">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-semibold text-indigo-100">Progreso de hoy</span>
+                        <span id="tasks-counter" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full text-white">0 / 0</span>
+                    </div>
+                    <div class="w-full bg-black/25 h-2.5 rounded-full overflow-hidden">
+                        <div id="tasks-progress-bar" class="bg-white h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="tasks-motivation" class="text-xs text-indigo-100/90 mt-2.5">¡Agrega tu primera meta del día!</p>
+                </div>
+
+                <!-- Formulario Agregar Tarea Rápida -->
+                <form id="task-form" class="flex gap-2.5">
+                    <input 
+                        type="text" 
+                        id="task-input" 
+                        placeholder="Ej: Tomar 2L de agua, entrenar..." 
+                        class="flex-1 bg-cardbg border border-slate-700/80 focus:border-indigo-500 focus:outline-none rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-400 transition-colors"
+                        required
+                    >
+                    <button 
+                        type="submit" 
+                        aria-label="Agregar tarea"
+                        class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-all text-white font-bold px-5 rounded-2xl flex items-center justify-center shadow-md shadow-indigo-950/50"
+                    >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Lista de Tareas -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Mis pendientes</h2>
+                        <button onclick="clearCompletedTasks()" id="btn-clear-completed" class="hidden text-xs text-rose-400 hover:text-rose-300 font-medium py-1">
+                            Limpiar completadas
+                        </button>
+                    </div>
+                    
+                    <ul id="task-list" class="space-y-2.5">
+                        <!-- Las tareas se renderizan aquí con JS -->
+                    </ul>
+
+                    <!-- Estado vacío -->
+                    <div id="tasks-empty" class="text-center py-10 px-4 bg-cardbg/50 rounded-3xl border border-dashed border-slate-800">
+                        <div class="w-12 h-12 bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-3 text-indigo-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-300">No tienes tareas pendientes</p>
+                        <p class="text-xs text-slate-500 mt-1">Escribe arriba lo que quieras lograr hoy.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= PESTAÑA 2: CRONÓMETRO / TEMPORIZADOR ================= -->
+            <section id="tab-cronometro" class="hidden space-y-6">
+                <!-- Selector de Modo (Cuenta Regresiva / Cronómetro Libre) -->
+                <div class="bg-cardbg p-1.5 rounded-2xl grid grid-cols-2 border border-slate-800">
+                    <button id="mode-timer-btn" onclick="setClockMode('timer')" class="py-2.5 text-xs font-bold rounded-xl bg-indigo-600 text-white transition-all shadow">
+                        Temporizador
+                    </button>
+                    <button id="mode-stopwatch-btn" onclick="setClockMode('stopwatch')" class="py-2.5 text-xs font-bold rounded-xl text-slate-400 hover:text-white transition-all">
+                        Cronómetro Libre
+                    </button>
+                </div>
+
+                <!-- Círculo Central del Reloj -->
+                <div class="flex flex-col items-center justify-center py-4">
+                    <div id="clock-ring" class="w-60 h-60 rounded-full bg-cardbg border-4 border-slate-800 flex flex-col items-center justify-center relative transition-all duration-300">
+                        <span id="clock-label" class="text-xs font-semibold uppercase tracking-widest text-indigo-400 mb-1">Enfoque / Entreno</span>
+                        <div id="clock-display" class="text-5xl font-extrabold tracking-tight text-white tabular-nums">
+                            05:00
+                        </div>
+                        <span id="clock-status" class="text-xs text-slate-400 mt-2">Listo para empezar</span>
+                    </div>
+                </div>
+
+                <!-- Accesos Rápidos (Solo en modo Temporizador) -->
+                <div id="quick-presets" class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-400 text-center uppercase tracking-wider">Accesos rápidos</p>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="setPresetMinutes(1)" class="bg-cardbg hover:bg-slate-800 active:scale-95 border border-slate-700/80 py-3.5 rounded-2xl text-sm font-bold text-slate-200 transition-all">
+                            1 min
+                        </button>
+                        <button onclick="setPresetMinutes(5)" class="bg-cardbg hover:bg-slate-800 active:scale-95 border border-slate-700/80 py-3.5 rounded-2xl text-sm font-bold text-slate-200 transition-all">
+                            5 min
+                        </button>
+                        <button onclick="setPresetMinutes(15)" class="bg-cardbg hover:bg-slate-800 active:scale-95 border border-slate-700/80 py-3.5 rounded-2xl text-sm font-bold text-slate-200 transition-all">
+                            15 min
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Botones Grandes de Control -->
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button id="btn-start-pause" onclick="toggleClock()" class="col-span-2 bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white font-bold py-4 rounded-2xl text-base shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 transition-all">
+                        <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <span id="text-start-pause">Iniciar</span>
+                    </button>
+
+                    <button onclick="resetClock()" class="col-span-2 bg-slate-800 hover:bg-slate-700 active:scale-98 text-slate-200 font-semibold py-3.5 rounded-2xl text-sm border border-slate-700 flex items-center justify-center gap-2 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                        </svg>
+                        <span>Reiniciar</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= PESTAÑA 3: NOTAS RÁPIDAS ================= -->
+            <section id="tab-notas" class="hidden h-full flex flex-col space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Bloc de Notas Rápido</h2>
+                        <p class="text-xs text-slate-400">Se guarda automáticamente en tu celular</p>
+                    </div>
+                    <span id="notes-status" class="text-xs font-medium text-emerald-400 bg-emerald-950/60 border border-emerald-800/50 px-2.5 py-1 rounded-full">
+                        Guardado
+                    </span>
+                </div>
+
+                <textarea 
+                    id="notes-area" 
+                    rows="13"
+                    placeholder="Escribe aquí tus ideas, listas de compras, rutinas de ejercicio o recordatorios importantes..."
+                    class="w-full flex-1 bg-cardbg border border-slate-700/80 focus:border-indigo-500 focus:outline-none rounded-3xl p-4 text-sm leading-relaxed text-slate-100 placeholder-slate-500 resize-none transition-colors"
+                ></textarea>
+
+                <div class="flex justify-between items-center text-xs text-slate-500 px-1">
+                    <span id="notes-char-count">0 caracteres</span>
+                    <button onclick="copyNotes()" class="text-indigo-400 hover:text-indigo-300 font-semibold py-1.5 px-3 rounded-xl bg-slate-800/70">
+                        Copiar texto
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Barra de Navegación Inferior Tipo App Nativa -->
+        <nav class="fixed bottom-0 w-full max-w-md bg-cardbg/95 backdrop-blur-lg border-t border-slate-800 px-4 py-2.5 z-30">
+            <div class="grid grid-cols-3 gap-2">
+                <!-- Botón Tareas -->
+                <button onclick="switchTab('tareas')" id="nav-tareas" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-indigo-400 bg-indigo-500/10 transition-all">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-xs font-bold">Tareas</span>
+                </button>
+
+                <!-- Botón Cronómetro -->
+                <button onclick="switchTab('cronometro')" id="nav-cronometro" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-slate-200 transition-all">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-xs font-semibold">Cronómetro</span>
+                </button>
+
+                <!-- Botón Notas -->
+                <button onclick="switchTab('notas')" id="nav-notas" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-slate-200 transition-all">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>
+                    </svg>
+                    <span class="text-xs font-semibold">Notas</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Notificación Flotante (Toast) -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-700 opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+            Mensaje de notificación
+        </div>
+
+        <!-- Modal: ¿Cómo instalar en mi celu? -->
+        <div id="install-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+            <div class="bg-cardbg border border-slate-700 w-full max-w-md rounded-3xl p-6 space-y-5 shadow-2xl animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-white">Instalar en tu celular</h3>
+                    </div>
+                    <button onclick="closeInstallModal()" class="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Esta aplicación funciona como una <strong>PWA (App Web Progresiva)</strong>. Puedes guardarla en tu pantalla de inicio para usarla a pantalla completa como cualquier app nativa:
+                </p>
+
+                <!-- Instrucciones Android -->
+                <div class="bg-appbg p-4 rounded-2xl border border-slate-800 space-y-1.5">
+                    <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                        <span>🤖 En Android (Google Chrome)</span>
+                    </div>
+                    <ol class="text-xs text-slate-300 list-decimal list-inside space-y-1">
+                        <li>Abre este archivo o enlace en <strong>Chrome</strong>.</li>
+                        <li>Toca el menú de los <strong>3 puntos (⋮)</strong> arriba a la derecha.</li>
+                        <li>Selecciona <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- Instrucciones iPhone -->
+                <div class="bg-appbg p-4 rounded-2xl border border-slate-800 space-y-1.5">
+                    <div class="flex items-center gap-2 text-sky-400 font-bold text-sm">
+                        <span>🍎 En iPhone (Safari)</span>
+                    </div>
+                    <ol class="text-xs text-slate-300 list-decimal list-inside space-y-1">
+                        <li>Abre la página usando el navegador <strong>Safari</strong>.</li>
+                        <li>Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) abajo.</li>
+                        <li>Desliza y elige <strong>"Agregar a inicio"</strong>.</li>
+                    </ol>
+                </div>
+
+                <button onclick="closeInstallModal()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-2xl text-sm transition-all">
+                    ¡Entendido!
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Lógica JavaScript Completa -->
+    <script>
+        // ==========================================
+        // 1. INICIALIZACIÓN Y FECHA ACTUAL
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            updateHeaderDate();
+            loadTasks();
+            loadNotes();
+            updateClockDisplay();
+        });
+
+        function updateHeaderDate() {
+            const options = { weekday: 'long', day: 'numeric', month: 'short' };
+            const today = new Date().toLocaleDateString('es-ES', options);
+            document.getElementById('current-date').textContent = today.charAt(0).toUpperCase() + today.slice(1);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        // ==========================================
+        // 2. NAVEGACIÓN ENTRE PESTAÑAS
+        // ==========================================
+        function switchTab(tabName) {
+            // Ocultar todas las secciones
+            ['tareas', 'cronometro', 'notas'].forEach(name => {
+                document.getElementById(`tab-${name}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${name}`);
+                btn.classList.remove('text-indigo-400', 'bg-indigo-500/10');
+                btn.classList.add('text-slate-400');
+            });
+
+            // Mostrar sección seleccionada
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add('text-indigo-400', 'bg-indigo-500/10');
+        }
+
+        // ==========================================
+        // 3. GESTIÓN DE TAREAS (localStorage)
+        // ==========================================
+        let tasks = [];
+        const TASKS_STORAGE_KEY = 'mi_rutina_tareas_v1';
+
+        function loadTasks() {
+            try {
+                const saved = localStorage.getItem(TASKS_STORAGE_KEY);
+                tasks = saved ? JSON.parse(saved) : [
+                    { id: 1, text: 'Beber un vaso de agua al despertar', completed: true },
+                    { id: 2, text: 'Estudiar o entrenar 15 minutos', completed: false }
+                ];
+            } catch (e) {
+                tasks = [];
+            }
+            renderTasks();
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+            } catch (e) {
+                console.error('Error guardando tareas', e);
+            }
+            renderTasks();
+        }
+
+        document.getElementById('task-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            tasks.unshift({
+                id: Date.now(),
+                text: text,
+                completed: false
+            });
+
+            input.value = '';
+            saveTasks();
+            showToast('Tarea agregada');
+        });
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            saveTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            showToast('Tarea eliminada');
+        }
+
+        function clearCompletedTasks() {
+            tasks = tasks.filter(t => !t.completed);
+            saveTasks();
+            showToast('Tareas completadas limpiadas');
+        }
+
+        function renderTasks() {
+            const listEl = document.getElementById('task-list');
+            const emptyEl = document.getElementById('tasks-empty');
+            const clearBtn = document.getElementById('btn-clear-completed');
+
+            listEl.innerHTML = '';
+
+            if (tasks.length === 0) {
+                emptyEl.classList.remove('hidden');
+            } else {
+                emptyEl.classList.add('hidden');
+            }
+
+            const completedCount = tasks.filter(t => t.completed).length;
+            clearBtn.classList.toggle('hidden', completedCount === 0);
+
+            // Actualizar tarjeta de progreso
+            const total = tasks.length;
+            const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100);
+            document.getElementById('tasks-counter').textContent = `${completedCount} / ${total}`;
+            document.getElementById('tasks-progress-bar').style.width = `${percent}%`;
+
+            const motivationEl = document.getElementById('tasks-motivation');
+            if (total === 0) motivationEl.textContent = '¡Agrega tu primera meta del día!';
+            else if (percent === 100) motivationEl.textContent = '🎉 ¡Excelente! Completaste todo por hoy.';
+            else if (percent >= 50) motivationEl.textContent = '🔥 ¡Vas por muy buen camino, sigue así!';
+            else motivationEl.textContent = 'Un paso a la vez. ¡Tú puedes!';
+
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between gap-3 p-4 rounded-2xl border transition-all ${
+                    task.completed 
+                    ? 'bg-cardbg/40 border-slate-800/60 opacity-70' 
+                    : 'bg-cardbg border-slate-800 shadow-sm'
+                }`;
+
+                li.innerHTML = `
+                    <button onclick="toggleTask(${task.id})" class="flex items-center gap-3.5 flex-1 text-left">
+                        <div class="w-6 h-6 rounded-xl flex items-center justify-center border-2 transition-colors shrink-0 ${
+                            task.completed 
+                            ? 'bg-emerald-500 border-emerald-500 text-slate-950' 
+                            : 'border-slate-600'
+                        }">
+                            ${task.completed ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                        </div>
+                        <span class="text-sm font-medium leading-snug ${task.completed ? 'line-through text-slate-500' : 'text-slate-100'}">
+                            ${escapeHTML(task.text)}
+                        </span>
+                    </button>
+                    <button onclick="deleteTask(${task.id})" aria-label="Eliminar tarea" class="p-2 text-slate-500 hover:text-rose-400 active:scale-90 transition-all rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                        </svg>
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 4. CRONÓMETRO Y TEMPORIZADOR
+        // ==========================================
+        let clockMode = 'timer'; // 'timer' o 'stopwatch'
+        let defaultTimerSeconds = 300; // 5 minutos por defecto
+        let remainingSeconds = 300;
+        let elapsedSeconds = 0;
+        let clockInterval = null;
+        let isRunning = false;
+
+        function setClockMode(mode) {
+            pauseClock();
+            clockMode = mode;
+
+            const timerBtn = document.getElementById('mode-timer-btn');
+            const stopwatchBtn = document.getElementById('mode-stopwatch-btn');
+            const presetsDiv = document.getElementById('quick-presets');
+            const labelEl = document.getElementById('clock-label');
+
+            if (mode === 'timer') {
+                timerBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-indigo-600 text-white transition-all shadow';
+                stopwatchBtn.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-400 hover:text-white transition-all';
+                presetsDiv.classList.remove('hidden');
+                labelEl.textContent = 'Enfoque / Entreno';
+                remainingSeconds = defaultTimerSeconds;
+            } else {
+                stopwatchBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-indigo-600 text-white transition-all shadow';
+                timerBtn.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-400 hover:text-white transition-all';
+                presetsDiv.classList.add('hidden');
+                labelEl.textContent = 'Tiempo Transcurrido';
+                elapsedSeconds = 0;
+            }
+            document.getElementById('clock-status').textContent = 'Listo para empezar';
+            updateClockDisplay();
+        }
+
+        function setPresetMinutes(mins) {
+            pauseClock();
+            defaultTimerSeconds = mins * 60;
+            remainingSeconds = defaultTimerSeconds;
+            document.getElementById('clock-status').textContent = `Configurado a ${mins} min`;
+            updateClockDisplay();
+        }
+
+        function toggleClock() {
+            if (isRunning) {
+                pauseClock();
+            } else {
+                startClock();
+            }
+        }
+
+        function startClock() {
+            if (clockMode === 'timer' && remainingSeconds <= 0) {
+                remainingSeconds = defaultTimerSeconds;
+            }
+            isRunning = true;
+            updateStartPauseButton(true);
+            document.getElementById('clock-ring').classList.add('timer-active-ring', 'border-indigo-500');
+            document.getElementById('clock-status').textContent = 'En marcha...';
+
+            clockInterval = setInterval(() => {
+                if (clockMode === 'timer') {
+                    if (remainingSeconds > 0) {
+                        remainingSeconds--;
+                        updateClockDisplay();
+                    } else {
+                        pauseClock();
+                        document.getElementById('clock-status').textContent = '¡Tiempo cumplido!';
+                        playAlarmSound();
+                        showToast('⏰ ¡Tiempo terminado!');
+                    }
+                } else {
+                    elapsedSeconds++;
+                    updateClockDisplay();
+                }
+            }, 1000);
+        }
+
+        function pauseClock() {
+            isRunning = false;
+            clearInterval(clockInterval);
+            updateStartPauseButton(false);
+            document.getElementById('clock-ring').classList.remove('timer-active-ring', 'border-indigo-500');
+            if ((clockMode === 'timer' && remainingSeconds > 0) || (clockMode === 'stopwatch' && elapsedSeconds > 0)) {
+                document.getElementById('clock-status').textContent = 'En pausa';
+            }
+        }
+
+        function resetClock() {
+            pauseClock();
+            if (clockMode === 'timer') {
+                remainingSeconds = defaultTimerSeconds;
+            } else {
+                elapsedSeconds = 0;
+            }
+            document.getElementById('clock-status').textContent = 'Reiniciado';
+            updateClockDisplay();
+        }
+
+        function updateClockDisplay() {
+            const totalSecs = clockMode === 'timer' ? remainingSeconds : elapsedSeconds;
+            const mins = Math.floor(totalSecs / 60);
+            const secs = totalSecs % 60;
+            document.getElementById('clock-display').textContent = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateStartPauseButton(running) {
+            const btn = document.getElementById('btn-start-pause');
+            const text = document.getElementById('text-start-pause');
+            const icon = document.getElementById('icon-play');
+
+            if (running) {
+                btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+                text.textContent = 'Pausar';
+                icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+            } else {
+                btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+                btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                text.textContent = 'Iniciar';
+                icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+            }
+        }
+
+        function playAlarmSound() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.Synth().toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.2);
+                    synth.triggerAttackRelease("G5", "4n", now + 0.4);
+                }
+            } catch (e) {
+                console.log('Audio no disponible');
+            }
+        }
+
+        // ==========================================
+        // 5. BLOC DE NOTAS RÁPIDO (localStorage)
+        // ==========================================
+        const NOTES_STORAGE_KEY = 'mi_rutina_notas_v1';
+        const notesArea = document.getElementById('notes-area');
+        const notesStatus = document.getElementById('notes-status');
+        let noteSaveTimeout = null;
+
+        function loadNotes() {
+            try {
+                const saved = localStorage.getItem(NOTES_STORAGE_KEY);
+                if (saved !== null) {
+                    notesArea.value = saved;
+                }
+                updateCharCount();
+            } catch (e) {
+                console.error('Error cargando notas', e);
+            }
+        }
+
+        notesArea.addEventListener('input', () => {
+            notesStatus.textContent = 'Guardando...';
+            notesStatus.classList.replace('text-emerald-400', 'text-amber-400');
+            updateCharCount();
+
+            clearTimeout(noteSaveTimeout);
+            noteSaveTimeout = setTimeout(() => {
+                try {
+                    localStorage.setItem(NOTES_STORAGE_KEY, notesArea.value);
+                    notesStatus.textContent = 'Guardado';
+                    notesStatus.classList.replace('text-amber-400', 'text-emerald-400');
+                } catch (e) {
+                    notesStatus.textContent = 'Error al guardar';
+                }
+            }, 400);
+        });
+
+        function updateCharCount() {
+            const len = notesArea.value.length;
+            document.getElementById('notes-char-count').textContent = `${len} ${len === 1 ? 'carácter' : 'caracteres'}`;
+        }
+
+        function copyNotes() {
+            notesArea.select();
+            document.execCommand('copy');
+            window.getSelection().removeAllRanges();
+            showToast('Notas copiadas al portapapeles');
+        }
+
+        // ==========================================
+        // 6. MODAL DE INSTALACIÓN
+        // ==========================================
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
